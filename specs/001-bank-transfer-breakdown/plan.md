@@ -12,7 +12,7 @@ Build on the existing single-project WinForms application targeting .NET 11. Pro
 
 **Primary Dependencies**: .NET Windows Forms and `System.Text.Json`; no additional runtime packages are currently justified.
 
-**Storage**: Versioned JSON settings file (`settings.json`) in `AppContext.BaseDirectory`; this is the directory containing the application executable, not the process working directory. The deployment directory MUST be writable by the running user. A missing settings file means first launch; malformed or unreadable settings MUST be reported and MUST NOT be silently replaced with defaults. The user can retry, exit without changing the file, or explicitly replace it with newly entered valid settings after acknowledging replacement.
+**Storage**: Versioned JSON settings file (`settings.json`) in `AppContext.BaseDirectory`; this is the directory containing the application executable, not the process working directory. The deployment directory MUST be writable by the running user. A missing settings file means first launch. Unreadable, malformed, unsupported-version, or invalid settings MUST be reported and MUST NOT be silently replaced. The user can retry, exit without changing the file, or explicitly replace it with newly entered valid settings after acknowledging replacement; failed saves leave the previous file unchanged.
 
 **Testing**: MSTest with `dotnet test`; pure calculation and settings validation tests plus Windows-targeted persistence/UI checks where needed. The repository currently has no test project.
 
@@ -65,6 +65,7 @@ FLArranger/
 │   ├── RecipientSetting.cs
 │   └── PaymentBreakdown.cs
 ├── Services/
+│   ├── AppSettingsValidator.cs
 │   ├── BreakdownCalculator.cs
 │   ├── SettingsStore.cs
 │   └── CurrencyCatalog.cs
@@ -73,6 +74,7 @@ FLArranger/
 FLArranger.Tests/
 ├── BreakdownCalculatorTests.cs
 ├── AppSettingsValidationTests.cs
+├── SettingsRecoveryTests.cs
 └── SettingsStoreTests.cs
 ```
 

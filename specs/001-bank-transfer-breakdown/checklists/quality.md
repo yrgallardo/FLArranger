@@ -40,8 +40,8 @@
 ## Scenario and Edge-Case Coverage
 
 - [ ] CHK018 - Are empty recipient lists, allocations equal to the payment amount, and rounding-overage cases fully distinguished in the requirements? [Coverage, Spec §Acceptance Scenarios; Spec §Edge Cases]
-- [ ] CHK019 - Are user-visible recovery choices specified when saved settings are corrupt or unreadable, given the requirement to preserve existing data? [Gap, Spec §FR-017]
-- [ ] CHK020 - Are requirements clear about behavior when a supported currency's smallest unit cannot represent the received amount exactly? [Coverage, Spec §Edge Cases]
+- [x] CHK019 - Are user-visible recovery choices specified for unreadable, malformed, unsupported-version, or invalid settings, with file preservation unless replacement is acknowledged and saved? [Gap, Spec §FR-017]
+- [x] CHK020 - Is received-amount precision beyond the selected currency's minor unit explicitly rejected rather than rounded? [Clarity, Spec §Edge Cases]
 
 ## Non-Functional Requirements
 

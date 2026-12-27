@@ -8,10 +8,10 @@ This contract defines observable user-facing behavior; it does not prescribe for
 
 - The user can enter and save a positive USD payment amount with at most two fractional digits; additional precision is rejected rather than rounded.
 - The user can select and save EUR or VES; both currencies use two fractional digits.
-- The user can add, edit, remove, and order recipient entries. Each entry has a nonempty, unique name/nickname (case-insensitive after trimming) and a positive USD distribution with at most two fractional digits; no bank account number is requested or shown.
+- The user can add, edit, remove, and order recipient entries. Each entry has a nonempty name/nickname and a positive USD distribution with at most two fractional digits. Names are trimmed when saved, retain their entered capitalization for display, and are unique under ordinal case-insensitive comparison after trimming; no bank account number is requested or shown.
 - The application rejects invalid fields and a combined USD distribution greater than the configured USD payment, identifies the value to correct, and does not report invalid settings as saved.
 - Successful settings persist in `settings.json` beside the executable and are available after restart.
-- If the settings file is missing on first run, guide the user to configure valid settings. If it is unreadable or malformed, offer retry, exit without changing the file, or explicit replacement with newly entered valid settings after acknowledgment. Save failures show an actionable error and do not silently overwrite, redirect, or claim success.
+- If the settings file is missing on first run, guide the user to configure valid settings. If it is unreadable, malformed, uses an unsupported schema version, or contains invalid settings, offer retry, exit without changing the file, or replacement with newly entered valid settings after explicit acknowledgment. Do not modify the file unless replacement is acknowledged and successfully saved. Save failures show an actionable error, preserve the previous file, and do not claim success.
 
 ## Breakdown
 

@@ -40,7 +40,7 @@ As a user, I want to save the fixed USD amount I receive per payment and the fix
 8. **Given** I configure a recipient account, **When** I review the settings or a breakdown, **Then** the recipient is identified by its saved name or nickname without displaying a bank account number.
 9. **Given** I save valid payment, currency, and recipient settings, **When** the application stores them, **Then** it writes them to a JSON configuration file in the same directory as the application executable and reloads them from that file on the next launch.
 10. **Given** I review a payment breakdown, **When** transfer information is displayed, **Then** recipient names, transfer amounts, and the primary-account remainder use a font size of at least 20 points.
-11. **Given** the settings file is unreadable, invalid, or cannot be saved, **When** the application accesses settings, **Then** it shows a clear error, preserves existing data, and does not claim the settings were successfully saved.
+11. **Given** the settings file is unreadable, malformed, unsupported, or contains invalid settings, **When** the application loads settings, **Then** it shows an actionable error and offers retry, exit without changing the file, or replacement with newly entered valid settings after explicit acknowledgment. The file remains unchanged unless replacement is acknowledged and successfully saved. A failed save never claims success and preserves the previous settings file.
 
 ---
 
@@ -67,20 +67,20 @@ As a user, I want to enter the local-currency amount received in my primary acco
 - A missing, zero, negative, or non-numeric USD payment amount or received amount is rejected with a clear explanation; no breakdown is presented as valid.
 - A recipient account with a missing, zero, negative, non-numeric, or more-than-two-decimal USD distribution is rejected with a clear explanation.
 - A payment amount with more than two fractional digits is rejected rather than silently rounded.
-- Recipient names that differ only by case or surrounding whitespace are duplicates and cannot be saved.
+- Recipient names are trimmed of surrounding whitespace when saved; entered capitalization is preserved for display. Duplicate detection compares the trimmed names using ordinal case-insensitive comparison, so names that differ only by case or surrounding whitespace cannot be saved.
 - A change to the configured payment amount that makes the combined recipient distributions exceed it cannot be saved until the settings are corrected.
 - Recipient transfers are rounded to the local currency's smallest unit with midpoint values away from zero; the primary account retains any nonnegative remainder so the total exactly reconciles.
 - If independently rounded recipient transfers exceed the received amount, sort by transfer amount descending (configured recipient order breaks ties), then reduce each in that order by the lesser of its amount or the remaining excess, in smallest currency units, until the excess is eliminated. Identify any adjusted transfer; no transfer or remainder may be negative.
 - When recipient distributions equal the payment amount, the primary account receives no remainder; a negative remainder is never allowed.
 - All amounts in a single calculation use the same local currency. The received amount MUST have no more fractional digits than that currency's smallest unit; excess precision is rejected, not rounded. The user is responsible for entering the amount actually received; the application does not retrieve an external exchange rate.
-- If saved settings are unreadable or malformed, the application offers retry, exit without file changes, or explicit replacement with newly entered valid settings after user acknowledgment; it never replaces the file automatically.
+- If saved settings are unreadable, malformed, use an unsupported schema version, or fail validation, the application offers retry, exit without file changes, or explicit replacement with newly entered valid settings after user acknowledgment; it never replaces the file automatically. A failed save leaves the prior file unchanged.
 
 ## Requirements *(mandatory)*
 
 ### Functional Requirements
 
 - **FR-001**: Users MUST be able to configure and save the fixed USD amount received per payment. The amount MUST be positive and have no more than two fractional digits; values with additional fractional digits MUST be rejected, not rounded.
-- **FR-002**: Users MUST be able to add, edit, and remove recipient entries, each identified by a unique name or nickname and a positive fixed USD distribution amount with no more than two fractional digits; values with additional fractional digits MUST be rejected, not rounded. Name uniqueness is case-insensitive after trimming surrounding whitespace. The application MUST NOT require or store bank account numbers.
+- **FR-002**: Users MUST be able to add, edit, and remove recipient entries, each identified by a unique name or nickname and a positive fixed USD distribution amount with no more than two fractional digits; values with additional fractional digits MUST be rejected, not rounded. The application MUST trim surrounding whitespace from recipient names when saving, preserve entered capitalization for display, and enforce uniqueness using ordinal case-insensitive comparison of the trimmed names. Empty or whitespace-only names MUST be rejected. The application MUST NOT require or store bank account numbers.
 - **FR-003**: The application MUST retain the payment amount, recipient account settings, and one configured local currency between application sessions.
 - **FR-004**: The application MUST accept the local-currency amount received in the primary account for each calculation and use the configured local currency consistently.
 - **FR-005**: The application MUST derive the local-currency-per-USD exchange rate by dividing the received amount by the configured USD payment amount and rounding the result to four decimal places; midpoint values MUST round away from zero.
@@ -95,7 +95,7 @@ As a user, I want to enter the local-currency amount received in my primary acco
 - **FR-014**: Users MUST be able to select and save one local currency from the supported standard currencies EUR and VES. Both currencies use two fractional digits for the smallest unit in this release. The application MUST use the selected currency to label amounts and determine rounding in every breakdown.
 - **FR-015**: The application MUST save and load payment, currency, and recipient settings in a JSON file located in the same directory as the application executable.
 - **FR-016**: The application MUST display recipient names, recipient transfer amounts, and the primary-account remainder at a font size of at least 20 points.
-- **FR-017**: If the settings file cannot be read, parsed, or saved, the application MUST show a clear error, MUST preserve existing settings data, and MUST NOT report a successful save. For an unreadable or malformed file, the user MUST be able to retry, exit without changing the file, or explicitly replace it with newly entered valid settings after acknowledging that replacement.
+- **FR-017**: If the settings file cannot be read, parsed, has an unsupported schema version, or contains invalid settings, the application MUST show an actionable error and offer retry, exit without changing the file, or replacement with newly entered valid settings after explicit acknowledgment. The file MUST remain unchanged unless the user acknowledges replacement and the replacement is successfully saved. A failed save MUST preserve the previous file and MUST NOT be reported as successful.
 
 ### Key Entities
 

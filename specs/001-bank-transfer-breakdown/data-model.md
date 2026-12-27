@@ -13,12 +13,12 @@ The application stores a versioned JSON document named `settings.json` in the ex
 - `localCurrencyCode` — required supported currency code selected by the user (`EUR` or `VES`).
 - `recipients` — ordered list of recipient settings; may be empty.
 
-**Validation**: Reject missing or malformed required values, non-positive payment amounts, payment amounts with more than two fractional digits, and unsupported currency codes. Recipient names MUST be unique after trimming surrounding whitespace and comparing case-insensitively. When the document cannot be read or parsed, show a clear error and preserve the file; offer retry, exit without changing it, or explicit replacement with newly entered valid settings after acknowledgment. A missing file indicates first launch and can be initialized with explicit user settings.
+**Validation**: Reject missing or malformed required values, non-positive payment amounts, payment amounts with more than two fractional digits, unsupported currency codes, and invalid recipient settings including empty names. Recipient names MUST be trimmed before saving, retain entered capitalization, and be unique using ordinal case-insensitive comparison of trimmed names. When the file cannot be read, parsed, uses an unsupported schema version, or contains invalid settings, show an actionable error and offer retry, exit without changing the file, or replacement with newly entered valid settings after explicit acknowledgment. Do not modify the file unless replacement is acknowledged and successfully saved. A missing file indicates first launch and can be initialized with explicit user settings.
 
 ### RecipientSetting
 
 - `id` — stable identifier within the settings document, retained when editing the recipient.
-- `name` — required user-provided display name or nickname, unique after trimming surrounding whitespace and comparing case-insensitively; bank account numbers are not collected or stored.
+- `name` — required user-provided display name or nickname; trim surrounding whitespace when saving, preserve entered capitalization for display, and enforce uniqueness by ordinal case-insensitive comparison of trimmed names. Empty or whitespace-only names are invalid. Bank account numbers are not collected or stored.
 - `usdDistributionAmount` — required positive decimal amount allocated to this recipient per payment, with no more than two fractional digits; excess precision is rejected, not rounded.
 
 **Validation**: Recipient USD amounts MUST sum to no more than `usdPaymentAmount`. Add, edit, remove, and reorder operations affect subsequent calculations after settings are successfully saved.
@@ -55,4 +55,4 @@ The breakdown is transient and not saved as historical data.
 - One settings document contains exactly one payment amount, one local currency, and zero or more recipient settings.
 - One breakdown uses one valid settings document and one received amount; it yields one rate, one transfer row per configured recipient, and one primary remainder.
 - Saving new valid settings replaces the previous settings for future breakdowns. Existing breakdown history is out of scope.
-- Saving MUST use safe replacement so an interrupted write does not leave a truncated settings file. A failed read/write MUST be reported; no success-shaped fallback is allowed.
+- Saving MUST use safe replacement so an interrupted write does not leave a truncated settings file. A failed read/write MUST be reported and MUST leave the previous settings file unchanged; no success-shaped fallback is allowed.
