@@ -38,6 +38,9 @@ As a user, I want to save the fixed USD amount I receive per payment and the fix
 6. **Given** a missing, non-numeric, zero, or negative payment amount or recipient distribution, **When** I attempt to save the settings, **Then** the application identifies the invalid value and does not save the invalid settings.
 7. **Given** I select one currency from the application's list of standard currencies, **When** I save the settings, **Then** the application retains that currency and uses its smallest unit for all subsequent breakdowns.
 8. **Given** I configure a recipient account, **When** I review the settings or a breakdown, **Then** the recipient is identified by its saved name or nickname without displaying a bank account number.
+9. **Given** I save valid payment, currency, and recipient settings, **When** the application stores them, **Then** it writes them to a JSON configuration file in the same directory as the application executable and reloads them from that file on the next launch.
+10. **Given** I review a payment breakdown, **When** transfer information is displayed, **Then** recipient names, transfer amounts, and the primary-account remainder use a font size of at least 20 points.
+11. **Given** the settings file is unreadable, invalid, or cannot be saved, **When** the application accesses settings, **Then** it shows a clear error, preserves existing data, and does not claim the settings were successfully saved.
 
 ---
 
@@ -65,6 +68,7 @@ As a user, I want to enter the local-currency amount received in my primary acco
 - A recipient account with a missing, zero, negative, or non-numeric USD distribution is rejected with a clear explanation.
 - A change to the configured payment amount that makes the combined recipient distributions exceed it cannot be saved until the settings are corrected.
 - Recipient transfers are rounded to the local currency's smallest unit; the primary account retains any rounding difference so the total exactly reconciles.
+- If independently rounded recipient transfers exceed the received amount, the application reduces the largest transfer(s) by the excess in smallest currency units (ties follow configured account order) until the total fits; the primary remainder is never negative.
 - When recipient distributions equal the payment amount, the primary account receives no remainder; a negative remainder is never allowed.
 - All amounts in a single calculation use the same local currency. The user is responsible for entering the amount actually received; the application does not retrieve an external exchange rate.
 
@@ -82,10 +86,13 @@ As a user, I want to enter the local-currency amount received in my primary acco
 - **FR-008**: The application MUST display the derived rate, each recipient account and transfer amount, and the primary-account remainder together as one breakdown.
 - **FR-009**: The application MUST ensure that the recipient USD distributions total no more than the configured USD payment amount, and MUST prevent saving settings that violate this rule.
 - **FR-010**: The application MUST reject missing, non-numeric, zero, or negative payment amounts, received amounts, and recipient distributions, and MUST explain which value needs correction.
-- **FR-011**: The application MUST round recipient transfer amounts to the local currency's smallest unit and ensure the recipient transfers plus primary-account remainder equal the received amount exactly.
+- **FR-011**: The application MUST round recipient transfer amounts to the local currency's smallest unit and ensure the recipient transfers plus primary-account remainder equal the received amount exactly. If independent rounding makes recipient transfers exceed the received amount, it MUST reduce the largest transfer(s) by the excess in smallest currency units, breaking ties by configured account order, until the remainder is non-negative.
 - **FR-012**: The application MUST allow a calculation with no recipient accounts, assigning the entire received amount to the primary account.
 - **FR-013**: The application MUST calculate a breakdown only; it MUST NOT initiate or represent that it has initiated a bank transfer.
 - **FR-014**: Users MUST be able to select and save one local currency from a list of standard currencies, and the application MUST use it to label amounts and determine the smallest unit for rounding in every breakdown.
+- **FR-015**: The application MUST save and load payment, currency, and recipient settings in a JSON file located in the same directory as the application executable.
+- **FR-016**: The application MUST display recipient names, recipient transfer amounts, and the primary-account remainder at a font size of at least 20 points.
+- **FR-017**: If the settings file cannot be read, parsed, or saved, the application MUST show a clear error, MUST preserve existing settings data, and MUST NOT report a successful save.
 
 ### Key Entities
 
@@ -103,6 +110,8 @@ As a user, I want to enter the local-currency amount received in my primary acco
 - **SC-003**: In 100% of valid calculations, the displayed exchange rate equals the received local-currency amount divided by the configured USD payment amount and rounded to four decimal places; this rounded rate is the rate used to calculate transfers.
 - **SC-004**: After saving settings and reopening the application, 100% of the saved payment and recipient account values remain available.
 - **SC-005**: Users can identify each recipient's transfer amount and the primary-account remainder from a single displayed breakdown without performing a separate manual calculation.
+- **SC-006**: In 100% of saved settings, payment, currency, and recipient values are written to the JSON file beside the executable and restored on the next launch.
+- **SC-007**: Every displayed recipient name, transfer amount, and primary-account remainder uses a font size of at least 20 points.
 
 ## Assumptions
 
@@ -115,3 +124,4 @@ As a user, I want to enter the local-currency amount received in my primary acco
 - The application provides a calculation for the user and does not connect to bank accounts or execute transfers.
 - Recipient names or nicknames are sufficient for the user's manual transfer workflow; bank account numbers are neither needed nor stored.
 - Past breakdown history is not required; only the reusable payment and recipient account settings are retained.
+- The executable directory is writable by the user running the application; if it is not, the application reports the storage error rather than silently using another location.
