@@ -34,9 +34,9 @@
 
 ### Currency precision and reconciliation
 
-- **Decision**: Calculate the exchange rate as local received amount divided by configured USD payment and round it to four decimal places before applying it to each USD allocation. Use decimal arithmetic and round midpoint values away from zero. Round each local-currency transfer to the selected currency's minor unit. Calculate the primary remainder from the received amount after rounded transfers and keep it non-negative.
-- **Rationale**: This implements the user's clarified calculation precision while preserving exact reconciliation in the chosen currency.
-- **Design guard**: If independent rounding would make recipient transfers exceed the received amount, reduce the largest rounded recipient transfer by the excess in minor units (continue with the next-largest if necessary; break ties by configured order) until the sum is no greater than the received amount. The remaining amount stays in the primary account. Tests must cover this boundary. This guard prevents an invalid result but does not authorize the application to execute any transfer.
+- **Decision**: Support EUR and VES, both with two minor-unit digits. Reject USD payment/allocation values with more than two fractional digits and received local amounts with more fractional digits than the selected currency supports. Calculate the exchange rate as local received amount divided by configured USD payment and round it to four decimal places before applying it to each USD allocation. Use decimal arithmetic and round midpoint values away from zero. Round each local-currency transfer to its minor unit and calculate the primary remainder from the received amount after final suggested transfers.
+- **Rationale**: This implements the clarified rate precision and makes accepted input precision explicit while preserving exact reconciliation in the selected currency.
+- **Design guard**: If independent rounding makes recipient transfers exceed the received amount, sort transfer values descending, breaking ties by configured account order. Reduce each in that order by the lesser of its current value or the remaining excess, in minor units, until the excess is eliminated. Identify adjusted transfers in the result; tests must cover over-allocation, ties, and exact reconciliation. This guard prevents an invalid result but does not authorize the application to execute any transfer.
 
 ## Environment evidence
 

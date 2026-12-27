@@ -39,13 +39,13 @@
 
 ### Tests for User Story 1
 
-- [ ] T006 [P] [US1] Add settings validation tests for positive payment and recipient amounts, supported currency codes, empty recipient lists, and distributions exceeding the payment total in `FLArranger.Tests/AppSettingsValidationTests.cs`; cite `data-model.md` fields `AppSettings.usdPaymentAmount`, `AppSettings.localCurrencyCode`, `AppSettings.recipients`, and `RecipientSetting.usdDistributionAmount`.
-- [ ] T007 [P] [US1] Add settings-store tests for first-run absence, JSON round-trip persistence, malformed/unreadable files, failed saves, and preservation of existing data in `FLArranger.Tests/SettingsStoreTests.cs`; cite `data-model.md` fields `AppSettings.schemaVersion`, `AppSettings.usdPaymentAmount`, `AppSettings.localCurrencyCode`, `AppSettings.recipients`, `RecipientSetting.id`, `RecipientSetting.name`, and `RecipientSetting.usdDistributionAmount`.
+- [ ] T006 [P] [US1] Add settings validation tests for positive payment and recipient amounts, rejection of more than two fractional digits, supported EUR/VES codes, duplicate names after trim/case normalization, empty recipient lists, and distributions exceeding the payment total in `FLArranger.Tests/AppSettingsValidationTests.cs`; cite `data-model.md` fields `AppSettings.usdPaymentAmount`, `AppSettings.localCurrencyCode`, `AppSettings.recipients`, and `RecipientSetting.usdDistributionAmount`.
+- [ ] T007 [P] [US1] Add settings-store tests for first-run absence, JSON round-trip persistence, malformed/unreadable-file retry/exit/explicit-replacement behavior, failed saves, and preservation of existing data in `FLArranger.Tests/SettingsStoreTests.cs`; cite `data-model.md` fields `AppSettings.schemaVersion`, `AppSettings.usdPaymentAmount`, `AppSettings.localCurrencyCode`, `AppSettings.recipients`, `RecipientSetting.id`, `RecipientSetting.name`, and `RecipientSetting.usdDistributionAmount`.
 
 ### Implementation for User Story 1
 
-- [ ] T008 [US1] Implement versioned JSON load/save and safe replacement in `FLArranger/Services/SettingsStore.cs`, using `AppContext.BaseDirectory` for `settings.json`; report I/O and parse failures without silent defaults, overwrite-on-error, alternate-location fallback, or success-shaped results.
-- [ ] T009 [US1] Create the settings form in `FLArranger/SettingsForm.cs` to edit the USD payment amount, choose a catalog currency, and add/edit/remove/order named recipients; validate all values and display actionable errors without requesting or persisting bank account numbers.
+- [ ] T008 [US1] Implement versioned JSON load/save and safe replacement in `FLArranger/Services/SettingsStore.cs`, using `AppContext.BaseDirectory` for `settings.json`; report I/O and parse failures without silent defaults, overwrite-on-error, alternate-location fallback, or success-shaped results, and support retry, exit, or explicitly acknowledged replacement after malformed/unreadable settings.
+- [ ] T009 [US1] Create the settings form in `FLArranger/SettingsForm.cs` to edit the USD payment amount, choose EUR or VES, and add/edit/remove/order named recipients; reject precision beyond two digits and duplicate names after trimming/case normalization, and display actionable errors without requesting or persisting bank account numbers.
 - [ ] T010 [US1] Replace the default form startup flow with the planned main form in `FLArranger/MainForm.cs`; remove the obsolete `FLArranger/Form1.cs`, `FLArranger/Form1.Designer.cs`, and `FLArranger/Form1.resx` after their responsibilities are migrated; load existing settings, direct first-run users to configure them, and surface load/save errors.
 
 **Checkpoint**: The user can configure and persist settings in the executable directory and recover from invalid settings without silent data loss.
@@ -58,12 +58,12 @@
 
 ### Tests for User Story 2
 
-- [ ] T011 [P] [US2] Add calculator tests for rate and transfer rounding, exact allocation, no recipients, invalid inputs, and deterministic over-allocation reconciliation in `FLArranger.Tests/BreakdownCalculatorTests.cs`; cite `data-model.md` fields `PaymentBreakdown.receivedLocalAmount`, `PaymentBreakdown.localCurrencyCode`, `PaymentBreakdown.localPerUsdRate`, `PaymentBreakdown.recipientTransfers`, and `PaymentBreakdown.primaryRemainder`.
+- [ ] T011 [P] [US2] Add calculator tests for rate and midpoint rounding, rejection of received amounts with excess currency precision, exact allocation, no recipients, invalid inputs, and deterministic over-allocation reconciliation (including tie order and adjusted rows) in `FLArranger.Tests/BreakdownCalculatorTests.cs`; cite `data-model.md` fields `PaymentBreakdownInput.receivedLocalAmount`, `PaymentBreakdown.receivedLocalAmount`, `PaymentBreakdown.localCurrencyCode`, `PaymentBreakdown.localPerUsdRate`, `PaymentBreakdown.recipientTransfers`, and `PaymentBreakdown.primaryRemainder`.
 
 ### Implementation for User Story 2
 
-- [ ] T012 [US2] Create the calculation result model and pure breakdown calculator in `FLArranger/Models/PaymentBreakdown.cs` and `FLArranger/Services/BreakdownCalculator.cs`, implementing the canonical `PaymentBreakdown.receivedLocalAmount`, `PaymentBreakdown.localCurrencyCode`, `PaymentBreakdown.localPerUsdRate`, `PaymentBreakdown.recipientTransfers`, and `PaymentBreakdown.primaryRemainder` definitions and precision/reconciliation rules in `data-model.md`.
-- [ ] T013 [US2] Extend `FLArranger/MainForm.cs` with received-amount input and a calculate action that consumes saved settings and presents one result view with received amount, inferred rate, recipient transfers, and primary-account remainder.
+- [ ] T012 [US2] Create the calculation result model and pure breakdown calculator in `FLArranger/Models/PaymentBreakdown.cs` and `FLArranger/Services/BreakdownCalculator.cs`, implementing the canonical `PaymentBreakdownInput.receivedLocalAmount`, `PaymentBreakdown.receivedLocalAmount`, `PaymentBreakdown.localCurrencyCode`, `PaymentBreakdown.localPerUsdRate`, `PaymentBreakdown.recipientTransfers`, and `PaymentBreakdown.primaryRemainder` definitions and precision/reconciliation rules in `data-model.md`.
+- [ ] T013 [US2] Extend `FLArranger/MainForm.cs` with received-amount input and a calculate action that consumes saved settings and presents one result view with received amount, inferred rate, recipient transfers, any rounding-adjustment indicator, and primary-account remainder.
 - [ ] T014 [US2] Set recipient names, recipient transfer amounts, and the primary-account remainder to at least 20 points in `FLArranger/MainForm.cs`; ensure the result layout remains readable at Windows display scaling by resizing or scrolling rather than reducing required text size.
 - [ ] T015 [US2] Add accessible names, keyboard operation, visible focus, and clear validation feedback for all new calculation controls in `FLArranger/MainForm.cs`; do not add bank connectivity or transfer execution.
 
@@ -73,9 +73,7 @@
 
 **Purpose**: Validate integrated scenarios, display requirements, and deployment constraints across both stories.
 
-- [ ] T016 [P] Extend `FLArranger.Tests/AppSettingsValidationTests.cs` with coverage for the supported currency catalog, invalid distributions, and the valid no-recipient state.
-- [ ] T017 [P] Add regression tests for exact breakdown reconciliation and deterministic currency rounding boundaries in `FLArranger.Tests/BreakdownCalculatorTests.cs` for supported currencies with zero, two, and three minor-unit digits.
-- [ ] T018 Run `dotnet test FLArranger.slnx` and follow the manual acceptance scenarios in `specs/001-bank-transfer-breakdown/quickstart.md`; confirm the deployed executable directory is writable.
+- [ ] T016 Run `dotnet test FLArranger.slnx` and follow the manual acceptance scenarios in `specs/001-bank-transfer-breakdown/quickstart.md`; verify the 30-second timing criterion and confirm the deployed executable directory is writable.
 
 ## Dependencies & Execution Order
 
@@ -93,7 +91,7 @@
 
 ### Within Each Story
 
-- Write tests before their corresponding implementation and verify they fail for the missing behavior before completing implementation.
+- Write tests before their corresponding behavior implementation and verify they fail for the missing behavior before completing implementation; shared model/catalog types are prerequisites for their consumer tests.
 - Complete shared model and currency-catalog tasks before story-specific tests and code.
 - Settings storage precedes settings-form integration; calculation model/service precedes calculation-form integration.
 - Keep tasks that modify `FLArranger/MainForm.cs` sequential to avoid same-file conflicts.
@@ -101,9 +99,8 @@
 ### Parallel Opportunities
 
 - T003, T004, and T005 can run in parallel because they create separate files.
-- T006 and T007 can run in parallel because their test files are separate.
+- T006, T007, and T011 can be authored in parallel because their test files are separate.
 - T011 can be authored independently of US1 UI tasks, using fixture settings.
-- T016 and T017 can run in parallel once the test project exists; avoid overlapping edits to `BreakdownCalculatorTests.cs` by combining work if assigned to one worker.
 
 ## Parallel Example: User Story 1
 

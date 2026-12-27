@@ -9,17 +9,17 @@ The application stores a versioned JSON document named `settings.json` in the ex
 ### AppSettings
 
 - `schemaVersion` — required positive integer used to identify the document format.
-- `usdPaymentAmount` — required positive decimal amount for one payment, in USD.
-- `localCurrencyCode` — required standard currency code selected by the user.
+- `usdPaymentAmount` — required positive decimal amount for one payment, in USD, with no more than two fractional digits; excess precision is rejected, not rounded.
+- `localCurrencyCode` — required supported currency code selected by the user (`EUR` or `VES`).
 - `recipients` — ordered list of recipient settings; may be empty.
 
-**Validation**: Reject missing or malformed required values, non-positive payment amounts, and unsupported currency codes. When the document cannot be read or parsed, show a clear error and preserve the file; do not replace it silently with defaults. A missing file indicates first launch and can be initialized with explicit user settings.
+**Validation**: Reject missing or malformed required values, non-positive payment amounts, payment amounts with more than two fractional digits, and unsupported currency codes. Recipient names MUST be unique after trimming surrounding whitespace and comparing case-insensitively. When the document cannot be read or parsed, show a clear error and preserve the file; offer retry, exit without changing it, or explicit replacement with newly entered valid settings after acknowledgment. A missing file indicates first launch and can be initialized with explicit user settings.
 
 ### RecipientSetting
 
 - `id` — stable identifier within the settings document, retained when editing the recipient.
-- `name` — required user-provided display name or nickname; bank account numbers are not collected or stored.
-- `usdDistributionAmount` — required positive decimal amount allocated to this recipient per payment.
+- `name` — required user-provided display name or nickname, unique after trimming surrounding whitespace and comparing case-insensitively; bank account numbers are not collected or stored.
+- `usdDistributionAmount` — required positive decimal amount allocated to this recipient per payment, with no more than two fractional digits; excess precision is rejected, not rounded.
 
 **Validation**: Recipient USD amounts MUST sum to no more than `usdPaymentAmount`. Add, edit, remove, and reorder operations affect subsequent calculations after settings are successfully saved.
 
@@ -32,20 +32,21 @@ This is a catalog value rather than duplicated user-entered data.
 - `minorUnitDigits` — number of fractional digits for the currency's smallest unit, supplied by the selected currency catalog.
 
 The catalog MUST have a defined list and minor-unit precision for every selectable currency. Unsupported or absent codes are invalid; the application does not retrieve currency data from a network service.
+The supported currency catalog contains EUR and VES. Both use two minor-unit digits. The catalog is fixed for this release and is not fetched or updated from an external service.
 
 ## Calculation-only data
 
 ### PaymentBreakdownInput
 
-- `receivedLocalAmount` — positive decimal amount entered for the payment, in the configured local currency.
+- `receivedLocalAmount` — positive decimal amount entered for the payment, in the configured local currency, with no more fractional digits than that currency's `minorUnitDigits`; excess precision is rejected, not rounded.
 
 ### PaymentBreakdown
 
 - `receivedLocalAmount` — input amount being reconciled.
 - `localCurrencyCode` — currency code from saved settings.
 - `localPerUsdRate` — `receivedLocalAmount / usdPaymentAmount`, rounded to four decimal places before allocation calculations; midpoint values round away from zero.
-- `recipientTransfers` — ordered results, each containing the stable recipient ID, display name, and local-currency transfer amount rounded to `minorUnitDigits` with midpoint values away from zero. If independent rounding makes the sum exceed the received amount, reduce the largest transfer(s) by the excess in minor units (ties follow configured order) until the total fits.
-- `primaryRemainder` — received amount minus the sum of displayed recipient transfer amounts; MUST be non-negative and is retained in the primary account.
+- `recipientTransfers` — ordered results, each containing the stable recipient ID, display name, and local-currency transfer amount rounded to `minorUnitDigits` with midpoint values away from zero. If independent rounding makes the sum exceed the received amount, sort by amount descending with configured order as the tie-breaker, then reduce each amount by the lesser of its current value or the remaining excess in minor units until the excess is eliminated. Any adjusted transfer MUST be identified in the displayed breakdown.
+- `primaryRemainder` — received amount minus the sum of final suggested recipient transfer amounts; MUST be non-negative and is retained in the primary account.
 
 The breakdown is transient and not saved as historical data.
 

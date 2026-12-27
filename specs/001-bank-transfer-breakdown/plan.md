@@ -12,7 +12,7 @@ Build on the existing single-project WinForms application targeting .NET 11. Pro
 
 **Primary Dependencies**: .NET Windows Forms and `System.Text.Json`; no additional runtime packages are currently justified.
 
-**Storage**: Versioned JSON settings file (`settings.json`) in `AppContext.BaseDirectory`; this is the directory containing the application executable, not the process working directory. The deployment directory MUST be writable by the running user. A missing settings file means first launch; malformed or unreadable settings MUST be reported and MUST NOT be silently replaced with defaults.
+**Storage**: Versioned JSON settings file (`settings.json`) in `AppContext.BaseDirectory`; this is the directory containing the application executable, not the process working directory. The deployment directory MUST be writable by the running user. A missing settings file means first launch; malformed or unreadable settings MUST be reported and MUST NOT be silently replaced with defaults. The user can retry, exit without changing the file, or explicitly replace it with newly entered valid settings after acknowledging replacement.
 
 **Testing**: MSTest with `dotnet test`; pure calculation and settings validation tests plus Windows-targeted persistence/UI checks where needed. The repository currently has no test project.
 
@@ -20,9 +20,9 @@ Build on the existing single-project WinForms application targeting .NET 11. Pro
 
 **Project Type**: Existing C# WinForms desktop application.
 
-**Performance Goals**: A user can produce a breakdown in 30 seconds or less after initial setup. Calculation and settings operations MUST not cause perceptible UI blocking; no network service is needed.
+**Performance Goals**: With valid settings loaded and the calculation screen open, the user can enter a received amount and see the complete breakdown within 30 seconds, measured from the first amount input to display of the complete result. Local calculation and settings operations MUST run without blocking the UI thread; no network service is needed.
 
-**Constraints**: Derive the local-currency-per-USD rate from received amount divided by configured USD payment and round it to four decimal places before multiplying allocations. Round each transfer to the selected currency's smallest unit and reconcile any remainder to the primary account. Recipient name, recipient transfer amount, and primary-account remainder MUST each be displayed at a font size of at least 20 points. The app MUST NOT store bank account numbers or initiate transfers.
+**Constraints**: Support EUR and VES, each with two fractional digits. Reject payment, allocation, or received amounts with fractional precision beyond the applicable two-digit limit. Derive the local-currency-per-USD rate from received amount divided by configured USD payment and round it to four decimal places using midpoint-away-from-zero; round each transfer to the currency's smallest unit with the same midpoint rule. Reconcile any excess deterministically to the primary-account remainder without negative amounts. Recipient name, recipient transfer amount, and primary-account remainder MUST each be displayed at a font size of at least 20 points. The app MUST NOT store bank account numbers or initiate transfers.
 
 **Scale/Scope**: Single-user, local desktop application with one reusable settings file and a user-configured list of recipient entries; no concurrent editing, account connectivity, payment history, or external exchange-rate integration.
 
@@ -57,8 +57,8 @@ specs/001-bank-transfer-breakdown/
 ```text
 FLArranger/
 ├── Program.cs
-├── Form1.cs                 # Existing main form; retain unless implementation demonstrates a clear need to rename
-├── Form1.Designer.cs
+├── MainForm.cs
+├── MainForm.Designer.cs
 ├── SettingsForm.cs
 ├── Models/
 │   ├── AppSettings.cs
@@ -76,7 +76,7 @@ FLArranger.Tests/
 └── SettingsStoreTests.cs
 ```
 
-**Structure Decision**: Preserve the existing `FLArranger` WinForms project, delete the 'Form1' default entry form and create a 'Main' entry form, adding focused model and service types for calculation, configuration, and currency metadata. Use a settings form only if a separate screen is needed for configuration. Add one `FLArranger.Tests` MSTest project to the solution for deterministic calculation, validation, and settings-store coverage. Keep the UI contract in `contracts/winforms-ui.md`.
+**Structure Decision**: Preserve the existing `FLArranger` WinForms project, replace the default `Form1` entry form with the named `MainForm`, and add focused model and service types for calculation, configuration, and currency metadata. Use a settings form only if a separate screen is needed for configuration. Add one `FLArranger.Tests` MSTest project to the solution for deterministic calculation, validation, and settings-store coverage. Keep the UI contract in `contracts/winforms-ui.md`.
 
 **Post-design Constitution Check**: PASS — the design keeps non-visual calculations separately testable, identifies accessibility and keyboard behavior in the UI contract, constrains the 20-point transfer details, includes an explicit performance goal, and makes executable-directory persistence failures visible. Deployment must use a writable executable directory to meet the requested storage location.
 
